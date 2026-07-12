@@ -10,12 +10,13 @@ import time
 from typing import Dict, Any, Optional
 from config import AppConfig
 from state_manager import StateManager
-from services.gemini_client import GeminiClient
+from services.deepseek_client import DeepSeekClient
 from services.image_generator import create_image_generator
 from agents.research_agent import ResearchAgent
 from agents.writer_agent import WriterAgent
 from agents.image_prompt_agent import ImagePromptAgent
 from agents.reviewer_agent import ReviewerAgent
+from agents.educator_agent import EducatorAgent
 from publisher.facebook_publisher import FacebookPublisher
 
 logger = logging.getLogger(__name__)
@@ -58,16 +59,23 @@ class AgentOrchestrator:
         self.config = config
 
         # Initialize services
-        self.gemini_client = GeminiClient(config.gemini)
+        self.deepseek_client = DeepSeekClient(
+            api_key=config.deepseek.api_key,
+            model=config.deepseek.model,
+            temperature=config.deepseek.temperature,
+            max_tokens=config.deepseek.max_tokens,
+            timeout=config.deepseek.timeout,
+            max_retries=config.deepseek.max_retries
+        )
         self.state_manager = StateManager(config.posted_topics_file)
         self.image_generator = create_image_generator(config.image_generator)
         self.facebook_publisher = FacebookPublisher(config.facebook)
 
         # Initialize agents
-        self.research_agent = ResearchAgent(self.gemini_client)
-        self.writer_agent = WriterAgent(self.gemini_client)
-        self.image_prompt_agent = ImagePromptAgent(self.gemini_client)
-        self.reviewer_agent = ReviewerAgent(self.gemini_client)
+        self.research_agent = ResearchAgent(self.deepseek_client)
+        self.writer_agent = WriterAgent(self.deepseek_client)
+        self.image_prompt_agent = ImagePromptAgent(self.deepseek_client)
+        self.reviewer_agent = ReviewerAgent(self.deepseek_client)
 
         logger.info("AgentOrchestrator initialized successfully")
 
@@ -127,7 +135,9 @@ class AgentOrchestrator:
             post_content = writer_result.get("post_content")
             hashtags = writer_result.get("hashtags")
             image_topic = writer_result.get("image_topic")
+            teaching_approach = writer_result.get("teaching_approach", "unknown")
             result["metadata"]["writer"] = writer_result
+            result["metadata"]["teaching_approach"] = teaching_approach
             result["steps_completed"].append("writer")
 
             # Step 3: Image Prompt - Generate image description
@@ -255,7 +265,9 @@ class AgentOrchestrator:
     def _research_step(self, **kwargs) -> Dict[str, Any]:
         """Execute research step."""
         previous_topics = self.state_manager.get_posted_topics()
-        return self.research_agent.run(previous_topics)
+        result = self.research_agent.run(previous_topics)
+        logger.info(f"Research Step Result - Topic: {result.get('topic')}, Used Fallback: {result.get('used_fallback')}")
+        return result
 
     def _writer_step(self, topic: str, **kwargs) -> Dict[str, Any]:
         """Execute writer step."""

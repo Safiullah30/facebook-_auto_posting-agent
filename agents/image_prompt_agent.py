@@ -7,7 +7,7 @@ the Facebook post content. Creates cinematic, engaging visuals.
 
 import logging
 from typing import Dict, Any, Optional
-from services.gemini_client import GeminiClient, GeminiError
+from services.deepseek_client import DeepSeekClient, DeepSeekError
 
 logger = logging.getLogger(__name__)
 
@@ -23,14 +23,14 @@ class ImagePromptAgent:
     - Generate prompts suitable for realistic social media images
     """
 
-    def __init__(self, gemini_client: GeminiClient):
+    def __init__(self, deepseek_client: DeepSeekClient):
         """
         Initialize Image Prompt Agent.
 
         Args:
-            gemini_client: Gemini client for LLM calls
+            deepseek_client: DeepSeek client for LLM calls
         """
-        self.client = gemini_client
+        self.client = deepseek_client
         logger.info("ImagePromptAgent initialized")
 
     def run(self, post_content: str, topic: str, suggested_image_topic: str) -> Dict[str, Any]:
@@ -83,24 +83,25 @@ class ImagePromptAgent:
         """
         try:
             prompt = (
-                f"Based on this AI social media post about '{topic}':\n\n"
-                f"\"{post_content}\"\n\n"
-                f"Generate a detailed, high-quality image prompt for an AI image generator.\n\n"
+                f"Create an EDUCATIONAL IMAGE PROMPT for social media about: '{topic}'\n\n"
+                f"Based on this post:\n'{post_content}'\n\n"
                 f"Requirements:\n"
-                f"- Create a cinematic, professional, photorealistic image description\n"
-                f"- Focus on '{suggested_image_topic}' as the main subject\n"
-                f"- Use specific visual elements, colors, lighting, and composition\n"
-                f"- Include style keywords (e.g., '4K resolution', 'professional photography', 'trending on artstation')\n"
-                f"- Make it suitable for high-engagement social media content\n"
-                f"- Keep it concise but detailed (100-150 words)\n"
-                f"- Start with the main subject and build visual details\n\n"
-                f"Format your response as:\n"
-                f"[PROMPT]\n"
-                f"[Full detailed image prompt]\n\n"
+                f"- Generate a prompt for an INFOGRAPHIC or EDUCATIONAL ILLUSTRATION\n"
+                f"- Make it VISUALLY SIMPLE but INFORMATIVE\n"
+                f"- Include key concepts, diagrams, or flowcharts\n"
+                f"- Use BRIGHT, ENGAGING COLORS\n"
+                f"- Include TEXT/LABELS where helpful for learning\n"
+                f"- Style: Modern, clean, educational design (like Coursera or Khan Academy)\n"
+                f"- Make it suitable for teaching beginners about AI\n"
+                f"- Include relevant icons or symbols\n"
+                f"- High quality, professional, trending on design platforms\n"
+                f"- Keep it friendly and approachable, not intimidating\n\n"
+                f"Format:\n"
+                f"[EDUCATIONAL IMAGE PROMPT]\n\n"
                 f"[STYLE]\n"
-                f"[Visual style: e.g., photorealistic, cinematic 3D render, digital illustration]\n\n"
+                f"Educational infographic or illustration\n\n"
                 f"[ASPECT]\n"
-                f"[Aspect ratio: 1:1, 16:9, 9:16, or 4:3]"
+                f"16:9 or 1:1 (square for social media)"
             )
 
             logger.debug("ImagePromptAgent: Calling Gemini to generate image prompt")
@@ -113,8 +114,8 @@ class ImagePromptAgent:
             # Parse response
             return self._parse_image_prompt_response(response)
 
-        except GeminiError as e:
-            logger.warning(f"ImagePromptAgent: Gemini error: {str(e)}")
+        except DeepSeekError as e:
+            logger.warning(f"ImagePromptAgent: DeepSeek error: {str(e)}")
             return None
         except Exception as e:
             logger.error(f"ImagePromptAgent: Unexpected error: {type(e).__name__} - {str(e)}", exc_info=True)
@@ -183,7 +184,7 @@ class ImagePromptAgent:
 
     def _create_fallback_result(self, topic: str, suggested_topic: str) -> Dict[str, Any]:
         """
-        Create fallback image prompt.
+        Create fallback image prompt - Educational illustration style.
 
         Args:
             topic: AI topic
@@ -193,17 +194,20 @@ class ImagePromptAgent:
             Result dictionary with fallback prompt
         """
         fallback_prompt = (
-            f"A stunning, cinematic 4K digital illustration of {suggested_topic}. "
-            f"Professional lighting with depth of field, trending on artstation, "
-            f"futuristic aesthetic, vibrant colors, highly detailed, "
-            f"sharp focus, volumetric lighting, concept art quality."
+            f"Modern educational infographic about {suggested_topic}. "
+            f"Clean, bright design with icons, diagrams, and labels. "
+            f"Professional, friendly, and easy to understand. "
+            f"Perfect for teaching AI concepts to beginners. "
+            f"Trending on educational platforms. "
+            f"High quality, colorful, engaging design. "
+            f"Include key concepts visualized clearly."
         )
 
         return {
             "success": True,
             "image_prompt": fallback_prompt,
-            "style": "cinematic digital illustration",
-            "aspect_ratio": "1:1",
+            "style": "educational infographic",
+            "aspect_ratio": "16:9",
             "prompt_length": len(fallback_prompt),
             "used_fallback": True,
             "error": "Failed to generate detailed prompt via API, using fallback"

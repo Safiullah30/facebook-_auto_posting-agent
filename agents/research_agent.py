@@ -8,37 +8,73 @@ Uses Gemini to generate fresh, engaging topics while avoiding duplicates.
 import logging
 import random
 from typing import Dict, Any, List, Optional
-from services.gemini_client import GeminiClient, GeminiError
+from services.deepseek_client import DeepSeekClient, DeepSeekError
 
 logger = logging.getLogger(__name__)
 
-# Fallback topics for when API fails
+# Fallback topics for when API fails - Educational AI Topics
 FALLBACK_TOPICS = [
-    "Neural Architecture Search",
-    "Generative Adversarial Networks",
-    "Retrieval-Augmented Generation (RAG)",
-    "AI in Precision Medicine",
-    "Explainable AI (XAI)",
-    "AI in Autonomous Driving",
-    "Graph Neural Networks",
-    "Federated Learning",
-    "Edge AI and IoT",
-    "AI in Climate Change Mitigation",
-    "AI Code Assistants",
-    "Multimodal AI Models",
-    "Reinforcement Learning from Human Feedback (RLHF)",
-    "AI in Quantum Computing",
-    "AI and Cyber Security",
-    "Robotic Process Automation (RPA)",
-    "AI in Music and Art Generation",
-    "Self-Supervised Learning",
-    "AI Agents in SaaS",
-    "AI in Natural Language Processing",
-    "Constitutional AI",
-    "Vector Databases and Search",
-    "Synthetic Data Generation",
-    "AI for Drug Discovery",
-    "AI in Smart Grid Management"
+    # Fundamentals
+    "What is Artificial Intelligence? Definition and Real-World Applications",
+    "Machine Learning Explained: How Computers Learn from Data",
+    "Deep Learning vs Machine Learning: Understanding the Difference",
+    "Neural Networks: The Brain-Inspired Computing Revolution",
+    "What are Transformers? The Technology Behind Modern AI",
+
+    # Large Language Models
+    "Large Language Models (LLM) Explained: How They Work",
+    "How do LLMs like GPT understand and generate text?",
+    "Fine-tuning vs Prompt Engineering: Two Ways to Customize AI",
+    "Tokens in AI: Breaking Down Language for Computers",
+    "Attention Mechanism: The Secret Behind LLM Intelligence",
+
+    # Model Context Protocol & Tools
+    "What is Model Context Protocol (MCP)? The Future of AI Integration",
+    "How MCP Enables AI to Use External Tools and APIs",
+    "AI Agents and Tool Use: Extending AI Capabilities",
+    "Function Calling in LLMs: Making AI More Practical",
+
+    # Core Concepts
+    "Embeddings Explained: How AI Represents Meaning",
+    "Vector Databases: Powering AI Search and Retrieval",
+    "Retrieval-Augmented Generation (RAG): AI with Knowledge",
+    "Prompt Engineering: The Art of Talking to AI",
+    "Temperature and Top-K in AI: Controlling Model Behavior",
+
+    # Advanced Topics
+    "Reinforcement Learning from Human Feedback (RLHF): Training Better AI",
+    "Multi-Modal AI: When AI Understands Text, Images, and More",
+    "AI Hallucinations: Why AI Makes Up Information",
+    "Chain-of-Thought Prompting: Making AI More Logical",
+    "Few-Shot Learning: Teaching AI with Just a Few Examples",
+
+    # Practical Applications
+    "AI Code Assistants: How GitHub Copilot and Claude Help Developers",
+    "Chatbots and Conversational AI: Building Interactive Systems",
+    "AI in Content Creation: From Writing to Image Generation",
+    "AI-Powered Search: Next Generation Information Retrieval",
+    "Personalization with AI: Tailoring Experiences for Users",
+
+    # Ethics & Safety
+    "AI Bias and Fairness: Creating Responsible AI Systems",
+    "Explainable AI (XAI): Understanding AI Decisions",
+    "Constitutional AI: Aligning AI with Human Values",
+    "AI Safety: Preventing Harmful Outputs",
+    "The Future of AI Regulation and Governance",
+
+    # Emerging Technologies
+    "Generative AI: Creating Content from Scratch",
+    "Synthetic Data Generation: AI Training Without Real Data",
+    "AI for Scientific Discovery: Accelerating Research",
+    "Federated Learning: Training AI While Protecting Privacy",
+    "Quantum Machine Learning: The Next Frontier",
+
+    # Real-World Impact
+    "AI in Healthcare: Diagnosis, Treatment, and Drug Discovery",
+    "AI in Education: Personalized Learning Systems",
+    "AI in Business: Automation and Decision Making",
+    "AI and Climate Change: Solutions for a Better Future",
+    "AI and Cybersecurity: Detecting and Preventing Threats"
 ]
 
 
@@ -53,14 +89,14 @@ class ResearchAgent:
     - Fall back gracefully when API is unavailable
     """
 
-    def __init__(self, gemini_client: GeminiClient):
+    def __init__(self, deepseek_client: DeepSeekClient):
         """
         Initialize Research Agent.
 
         Args:
-            gemini_client: Gemini client for LLM calls
+            deepseek_client: DeepSeek client for LLM calls
         """
-        self.client = gemini_client
+        self.client = deepseek_client
         logger.info("ResearchAgent initialized")
 
     def run(self, previous_topics: List[str]) -> Dict[str, Any]:
@@ -150,8 +186,8 @@ class ResearchAgent:
                 logger.warning(f"ResearchAgent: Generated topic was invalid or duplicate: '{topic}'")
                 return None
 
-        except GeminiError as e:
-            logger.warning(f"ResearchAgent: Gemini error while generating topic: {str(e)}")
+        except DeepSeekError as e:
+            logger.warning(f"ResearchAgent: DeepSeek error while generating topic: {str(e)}")
             return None
         except Exception as e:
             logger.error(f"ResearchAgent: Unexpected error generating topic: {type(e).__name__} - {str(e)}", exc_info=True)

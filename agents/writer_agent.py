@@ -7,18 +7,31 @@ and hashtags. Uses Gemini to generate compelling content.
 
 import logging
 from typing import Dict, Any, Optional
-from services.gemini_client import GeminiClient, GeminiError
+from services.deepseek_client import DeepSeekClient, DeepSeekError
+from agents.educator_agent import EducatorAgent
 
 logger = logging.getLogger(__name__)
 
-# Fallback post content for when API fails
-FALLBACK_POST = """Exploring the frontiers of Artificial Intelligence! 🚀
+# Fallback post content for when API fails - Educational AI Posts
+FALLBACK_POST = """🤖 Did You Know? Understanding Artificial Intelligence
 
-AI continues to revolutionize how we work, learn, and innovate. From machine learning to deep neural networks, the possibilities are endless.
+Artificial Intelligence is transforming how we live and work. But what exactly IS AI? 🧠
 
-Join us on this incredible AI journey! The future is powered by intelligence. ✨
+AI is the ability of computers to learn from data, recognize patterns, and make decisions WITHOUT being explicitly programmed for every scenario.
 
-#AI #ArtificialIntelligence #MachineLearning #DeepLearning #FutureOfAI #Innovation #Technology #NeuralNetworks"""
+💡 Think of it like this: Traditional programs follow step-by-step rules we write. AI learns rules from examples instead!
+
+Real-world examples:
+• Netflix recommending your next show
+• Your phone recognizing your face
+• Google translating languages
+• ChatGPT answering questions
+
+✨ The Future: AI will help solve climate change, cure diseases, and create innovations we haven't even imagined yet!
+
+Want to learn more about AI? Follow us! 🚀
+
+#AI #ArtificialIntelligence #MachineLearning #Education #Technology #Innovation #FutureOfAI #LearnAI #DataScience #TechTrends"""
 
 
 class WriterAgent:
@@ -33,19 +46,20 @@ class WriterAgent:
     - Never copy articles verbatim
     """
 
-    def __init__(self, gemini_client: GeminiClient):
+    def __init__(self, deepseek_client: DeepSeekClient):
         """
         Initialize Writer Agent.
 
         Args:
-            gemini_client: Gemini client for LLM calls
+            deepseek_client: DeepSeek client for LLM calls
         """
-        self.client = gemini_client
+        self.client = deepseek_client
+        self.educator = EducatorAgent(deepseek_client)
         logger.info("WriterAgent initialized")
 
     def run(self, topic: str) -> Dict[str, Any]:
         """
-        Generate a Facebook post about the given AI topic.
+        Generate a Facebook post about the given AI topic using a unique teaching approach.
 
         Args:
             topic: AI topic to write about
@@ -57,49 +71,72 @@ class WriterAgent:
             - image_topic (str): Suggested topic for image generation
             - word_count (int): Word count of post content
             - emoji_count (int): Number of emojis used
+            - teaching_approach (str): The teaching approach used
             - used_fallback (bool): Whether fallback content was used
             - error (Optional[str]): Error message if something failed
         """
         logger.info(f"WriterAgent: Starting post generation for topic: '{topic}'")
 
-        # Try to generate post using OpenRouter
-        result = self._generate_post(topic)
+        # Select a unique teaching approach
+        approach_result = self.educator.select_approach(topic)
+        if not approach_result.get("success"):
+            logger.warning("WriterAgent: Failed to select teaching approach")
+            return self._create_fallback_result(topic)
+
+        teaching_approach = approach_result.get("approach_name")
+        approach_hint = approach_result.get("prompt_hint")
+
+        logger.info(f"WriterAgent: Using teaching approach: {teaching_approach}")
+
+        # Try to generate post using the selected approach
+        result = self._generate_post(topic, teaching_approach, approach_hint)
 
         if result:
             logger.info(f"WriterAgent: Generated post successfully ({result['word_count']} words, {result['emoji_count']} emojis)")
+            result["teaching_approach"] = teaching_approach
             return result
 
         # Fall back to generic post
         logger.warning("WriterAgent: Failed to generate post, using fallback content")
-        return self._create_fallback_result(topic)
+        fallback = self._create_fallback_result(topic)
+        fallback["teaching_approach"] = teaching_approach
+        return fallback
 
-    def _generate_post(self, topic: str) -> Optional[Dict[str, Any]]:
+    def _generate_post(self, topic: str, teaching_approach: str, approach_hint: str) -> Optional[Dict[str, Any]]:
         """
-        Generate post content using Gemini.
+        Generate post content using Gemini with a specific teaching approach.
 
         Args:
             topic: AI topic to write about
+            teaching_approach: The teaching approach/angle to use
+            approach_hint: Hint for structuring content
 
         Returns:
             Result dictionary, or None if generation fails
         """
         try:
             prompt = (
-                f"Generate an engaging, professional, and informative social media post about: '{topic}' "
-                f"in the field of Artificial Intelligence.\n\n"
+                f"Create an EDUCATIONAL social media post about: '{topic}'\n"
+                f"TEACHING APPROACH: {teaching_approach}\n\n"
+                f"This post should TEACH people about AI - write for someone who knows NOTHING about the topic.\n"
+                f"Use this specific teaching angle: {approach_hint}\n\n"
                 f"Requirements:\n"
-                f"- Explain what '{topic}' is in simple English\n"
-                f"- Explain why it is important\n"
-                f"- Mention its future impact\n"
-                f"- Use a clear and inspiring tone\n"
-                f"- Add 2-3 relevant emojis throughout the text (e.g., 🚀, ✨, 🔬, 💡)\n"
-                f"- Include 5-10 highly relevant hashtags at the end\n"
-                f"- Write in 100-150 words\n"
-                f"- Never copy existing articles verbatim - write original content\n"
-                f"\nFormat the response as:\n"
-                f"[POST CONTENT WITH EMOJIS]\n\n"
+                f"- Start with a simple, clear definition (What is it?)\n"
+                f"- Explain HOW it works in everyday language\n"
+                f"- Give REAL WORLD EXAMPLES where it's used\n"
+                f"- Explain WHY it matters and its impact\n"
+                f"- End with an interesting fact or future possibility\n"
+                f"- Use 3-4 relevant emojis (🤖, 🧠, 💡, 📚, 🚀, ✨, 🔬)\n"
+                f"- Include 8-12 relevant hashtags\n"
+                f"- Write in 120-180 words\n"
+                f"- Use simple, clear language - NO jargon without explanation\n"
+                f"- Be engaging and inspiring\n"
+                f"- Never copy - write ORIGINAL educational content\n"
+                f"- Make this approach UNIQUE from how you'd teach this topic normally\n\n"
+                f"Format:\n"
+                f"[EDUCATIONAL POST WITH EMOJIS]\n\n"
                 f"[HASHTAGS on separate lines starting with #]\n\n"
-                f"[IMAGE_TOPIC: Suggest a cinematic image topic in 5-10 words]"
+                f"[IMAGE_TOPIC: Educational illustration topic in 5-10 words]"
             )
 
             logger.debug("WriterAgent: Calling Gemini to generate post")
@@ -112,8 +149,8 @@ class WriterAgent:
             # Parse response
             return self._parse_post_response(response, topic)
 
-        except GeminiError as e:
-            logger.warning(f"WriterAgent: Gemini error while generating post: {str(e)}")
+        except DeepSeekError as e:
+            logger.warning(f"WriterAgent: DeepSeek error while generating post: {str(e)}")
             return None
         except Exception as e:
             logger.error(f"WriterAgent: Unexpected error generating post: {type(e).__name__} - {str(e)}", exc_info=True)

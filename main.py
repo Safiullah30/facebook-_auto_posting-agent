@@ -56,6 +56,7 @@ def main():
             logger.info("\n" + "=" * 80)
             logger.info("✓ WORKFLOW SUCCESSFUL")
             logger.info(f"  Topic: {result['topic']}")
+            logger.info(f"  Teaching Approach: {result['metadata'].get('teaching_approach', 'N/A')}")
             logger.info(f"  Post ID: {result['post_id']}")
             logger.info(f"  Steps Completed: {len(result['steps_completed'])}")
             logger.info("=" * 80)

@@ -19,9 +19,20 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class GeminiConfig:
-    """Configuration for Google Gemini LLM API."""
+    """Configuration for Google Gemini LLM API (deprecated - use DeepSeekConfig)."""
     api_key: str
     model: str = "gemini-2.0-flash"
+    temperature: float = 0.7
+    max_tokens: int = 1500
+    timeout: int = 30
+    max_retries: int = 3
+
+
+@dataclass
+class DeepSeekConfig:
+    """Configuration for DeepSeek LLM API."""
+    api_key: str
+    model: str = "deepseek-chat"
     temperature: float = 0.7
     max_tokens: int = 1500
     timeout: int = 30
@@ -60,7 +71,7 @@ class ImageGeneratorConfig:
 @dataclass
 class AppConfig:
     """Main application configuration."""
-    gemini: GeminiConfig
+    deepseek: DeepSeekConfig
     facebook: FacebookConfig
     image_generator: ImageGeneratorConfig
     log_level: str = "INFO"
@@ -77,11 +88,11 @@ def load_config() -> AppConfig:
     Raises:
         ValueError: If required environment variables are missing
     """
-    # Load required Gemini config
-    gemini_api_key = os.getenv("GEMINI_API_KEY")
-    if not gemini_api_key:
-        logger.error("GEMINI_API_KEY is not set in .env file")
-        raise ValueError("GEMINI_API_KEY environment variable is required")
+    # Load required DeepSeek config
+    deepseek_api_key = os.getenv("DEEPSEEK_API_KEY")
+    if not deepseek_api_key:
+        logger.error("DEEPSEEK_API_KEY is not set in .env file")
+        raise ValueError("DEEPSEEK_API_KEY environment variable is required")
 
     # Load required Facebook config
     facebook_token = os.getenv("FACEBOOK_ACCESS_TOKEN")
@@ -97,7 +108,7 @@ def load_config() -> AppConfig:
     image_api_key = os.getenv("IMAGE_API_KEY")
 
     # Create config objects
-    gemini_config = GeminiConfig(api_key=gemini_api_key)
+    deepseek_config = DeepSeekConfig(api_key=deepseek_api_key)
     facebook_config = FacebookConfig(
         page_id=facebook_page_id or "",
         access_token=facebook_token or ""
@@ -110,14 +121,14 @@ def load_config() -> AppConfig:
     log_level = os.getenv("LOG_LEVEL", "INFO").upper()
 
     config = AppConfig(
-        gemini=gemini_config,
+        deepseek=deepseek_config,
         facebook=facebook_config,
         image_generator=image_config,
         log_level=log_level
     )
 
     logger.info("Configuration loaded successfully")
-    logger.debug(f"Using Gemini model: {config.gemini.model}")
+    logger.debug(f"Using DeepSeek model: {config.deepseek.model}")
     logger.debug(f"Using image generator provider: {config.image_generator.provider}")
 
     return config

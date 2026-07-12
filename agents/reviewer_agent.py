@@ -7,7 +7,7 @@ Validates grammar, factual consistency, hashtag relevance, and image-post alignm
 
 import logging
 from typing import Dict, Any, Optional
-from services.gemini_client import GeminiClient, GeminiError
+from services.deepseek_client import DeepSeekClient, DeepSeekError
 
 logger = logging.getLogger(__name__)
 
@@ -25,14 +25,14 @@ class ReviewerAgent:
     - Make pass/fail decision for publishing
     """
 
-    def __init__(self, gemini_client: GeminiClient):
+    def __init__(self, deepseek_client: DeepSeekClient):
         """
         Initialize Reviewer Agent.
 
         Args:
-            gemini_client: Gemini client for LLM calls
+            deepseek_client: DeepSeek client for LLM calls
         """
-        self.client = gemini_client
+        self.client = deepseek_client
         logger.info("ReviewerAgent initialized")
 
     def run(self, post_content: str, hashtags: str, image_prompt: str, topic: str) -> Dict[str, Any]:
@@ -129,8 +129,8 @@ class ReviewerAgent:
             # Parse review response
             return self._parse_review_response(response)
 
-        except GeminiError as e:
-            logger.warning(f"ReviewerAgent: Gemini error: {str(e)}")
+        except DeepSeekError as e:
+            logger.warning(f"ReviewerAgent: DeepSeek error: {str(e)}")
             return None
         except Exception as e:
             logger.error(f"ReviewerAgent: Unexpected error: {type(e).__name__} - {str(e)}", exc_info=True)
