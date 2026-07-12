@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m py_compile main.py scheduler.py)",
+      "Bash(python -c \"import main; print\\('✓ main.py imports successfully'\\)\")"
+    ]
+  }
+}
